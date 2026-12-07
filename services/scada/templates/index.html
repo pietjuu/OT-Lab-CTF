@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blauwater SCADA &mdash; Plant Overview</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#141d30; --panel2:#1b2742; --line:#27344f;
+    --text:#e5ecf6; --muted:#8aa0c0; --blue:#3b82f6; --green:#22c55e;
+    --gray:#475569; --red:#ef4444; --amber:#f59e0b; --water:#2b6cb0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;align-items:center;gap:14px;padding:12px 20px;background:linear-gradient(90deg,#102244,#0b1220);border-bottom:1px solid var(--line)}
+  header h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.3px}
+  header .sub{color:var(--muted);font-size:12px}
+  .badge{margin-left:auto;padding:6px 14px;border-radius:999px;font-weight:700;font-size:13px;letter-spacing:.5px}
+  .st-RUNNING{background:rgba(34,197,94,.15);color:var(--green);border:1px solid var(--green)}
+  .st-STOPPED{background:rgba(71,85,105,.2);color:#cbd5e1;border:1px solid var(--gray)}
+  .st-ALARM{background:rgba(245,158,11,.15);color:var(--amber);border:1px solid var(--amber)}
+  .st-UNSAFE{background:rgba(239,68,68,.17);color:var(--red);border:1px solid var(--red);animation:pulse 1s infinite}
+  .st-OFFLINE{background:rgba(71,85,105,.2);color:var(--muted);border:1px solid var(--gray)}
+  @keyframes pulse{50%{opacity:.5}}
+  .clock{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+  main{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;padding:16px;max-width:1200px;margin:0 auto}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 10px}
+  .mimic{grid-row:span 2}
+  svg{width:100%;height:auto;display:block}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .tile .lab{color:var(--muted);font-size:12px}
+  .tile .val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .tile .val .u{font-size:12px;color:var(--muted);font-weight:500;margin-left:3px}
+  .bar{height:6px;background:#0c1527;border-radius:4px;margin-top:8px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#22d3ee)}
+  .alarms{display:flex;flex-wrap:wrap;gap:8px;min-height:20px}
+  .pill{padding:4px 10px;border-radius:999px;font-size:12px;border:1px solid}
+  .pill.ok{color:var(--green);border-color:var(--green);background:rgba(34,197,94,.1)}
+  .pill.bad{color:var(--red);border-color:var(--red);background:rgba(239,68,68,.1)}
+  .statrow{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+  .statrow b{color:var(--text);font-variant-numeric:tabular-nums}
+  footer{color:var(--muted);text-align:center;font-size:12px;padding:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>&#128167; Blauwater Water Treatment</h1>
+  <span class="sub">SCADA Overview &middot; read-only</span>
+  <span id="clock" class="clock"></span>
+  <span id="badge" class="badge st-OFFLINE">OFFLINE</span>
+</header>
+
+<main>
+  <section class="card mimic">
+    <h2>Process Mimic</h2>
+    <svg viewBox="0 0 520 360" aria-label="process diagram">
+      <!-- source -->
+      <text x="18" y="40" fill="#8aa0c0" font-size="12">Source</text>
+      <path d="M20 50 h70" stroke="#3a4a69" stroke-width="8" fill="none"/>
+      <!-- inlet valve + raw pump -->
+      <circle id="VALVE_INLET" cx="100" cy="50" r="9" class="ind"/>
+      <path d="M110 50 h40" stroke="#3a4a69" stroke-width="8"/>
+      <circle id="PUMP_RAW" cx="162" cy="50" r="11" class="ind pump"/>
+      <path d="M174 50 h26 v40" stroke="#3a4a69" stroke-width="8" fill="none"/>
+      <!-- raw tank -->
+      <rect x="150" y="90" width="110" height="150" rx="10" fill="#0c1527" stroke="#2a3a5a"/>
+      <rect id="raw_fill" x="152" y="238" width="106" height="0" rx="8" fill="var(--water)"/>
+      <text x="205" y="110" text-anchor="middle" fill="#8aa0c0" font-size="12">Raw tank</text>
+      <text id="raw_pct" x="205" y="170" text-anchor="middle" fill="#dbeafe" font-size="20" font-weight="700">--%</text>
+      <!-- treatment transfer (doser + uv) -->
+      <path d="M260 165 h40" stroke="#3a4a69" stroke-width="8"/>
+      <circle id="DOSER" cx="312" cy="165" r="9" class="ind"/>
+      <text x="312" y="150" text-anchor="middle" fill="#8aa0c0" font-size="10">dose</text>
+      <circle id="UV_LAMP" cx="344" cy="165" r="9" class="ind"/>
+      <text x="344" y="150" text-anchor="middle" fill="#8aa0c0" font-size="10">UV</text>
+      <path d="M356 165 h26 v-40" stroke="#3a4a69" stroke-width="8" fill="none"/>
+      <!-- clean tank -->
+      <rect x="360" y="90" width="110" height="150" rx="10" fill="#0c1527" stroke="#2a3a5a"/>
+      <rect id="clean_fill" x="362" y="238" width="106" height="0" rx="8" fill="#1d7a5f"/>
+      <text x="415" y="110" text-anchor="middle" fill="#8aa0c0" font-size="12">Clean tank</text>
+      <text id="clean_pct" x="415" y="170" text-anchor="middle" fill="#d1fae5" font-size="20" font-weight="700">--%</text>
+      <!-- distribution -->
+      <path d="M415 240 v40" stroke="#3a4a69" stroke-width="8"/>
+      <circle id="PUMP_DIST" cx="415" cy="298" r="11" class="ind pump"/>
+      <path d="M415 310 v18 h-40" stroke="#3a4a69" stroke-width="8" fill="none"/>
+      <circle id="VALVE_OUTLET" cx="362" cy="328" r="9" class="ind"/>
+      <path d="M352 328 h-40" stroke="#3a4a69" stroke-width="8"/>
+      <text x="300" y="332" text-anchor="end" fill="#8aa0c0" font-size="12">Distribution</text>
+      <!-- alarm beacon -->
+      <circle id="ALARM" cx="496" cy="40" r="10" class="ind"/>
+      <text x="496" y="68" text-anchor="middle" fill="#8aa0c0" font-size="10">alarm</text>
+    </svg>
+    <div class="statrow" style="margin-top:10px">
+      <span>Scans <b id="scans">--</b></span>
+      <span>Uptime <b id="uptime">--</b></span>
+      <span>Raw-pump starts <b id="starts">--</b></span>
+      <span>Interlock <b id="interlock">--</b></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Sensors</h2>
+    <div id="tiles" class="tiles"></div>
+  </section>
+
+  <section class="card">
+    <h2>Tank Level Trend</h2>
+    <svg id="trend" viewBox="0 0 400 140"><polyline id="trend_raw" fill="none" stroke="#3b82f6" stroke-width="2"/><polyline id="trend_clean" fill="none" stroke="#22c55e" stroke-width="2"/></svg>
+    <div class="statrow"><span style="color:#3b82f6">&#9632; Raw</span><span style="color:#22c55e">&#9632; Clean</span></div>
+    <h2 style="margin-top:14px">Alarms</h2>
+    <div id="alarms" class="alarms"></div>
+  </section>
+</main>
+<footer>Blauwater OT-Lab-CTF &middot; training environment &middot; data refreshes every second</footer>
+
+<style>.ind{fill:#374151;stroke:#0b1220;stroke-width:2}.ind.on{fill:var(--green)}.ind.pump.on{fill:#22d3ee}.ind.alarm-on{fill:var(--red)}</style>
+<script>
+const RAWHIST=[],CLEANHIST=[],MAX=60;
+function setInd(id,on,kind){const e=document.getElementById(id);if(!e)return;
+  e.classList.toggle('on',on);
+  if(id==='ALARM'){e.classList.toggle('alarm-on',on);e.classList.toggle('on',false);}}
+function fillTank(id,pct){const h=150-4,fill=document.getElementById(id);
+  const fh=Math.max(0,Math.min(100,pct))/100*(h-4);
+  fill.setAttribute('height',fh);fill.setAttribute('y',90+h-fh);}
+function trend(poly,hist,max){
+  if(hist.length<2){document.getElementById(poly).setAttribute('points','');return;}
+  const pts=hist.map((v,i)=>`${i/(MAX-1)*400},${140-(v/max*130)-5}`).join(' ');
+  document.getElementById(poly).setAttribute('points',pts);}
+async function tick(){
+  let s;try{s=await (await fetch('/api/state')).json();}catch(e){return;}
+  const badge=document.getElementById('badge');
+  if(!s.online){badge.className='badge st-OFFLINE';badge.textContent='OFFLINE';return;}
+  badge.className='badge st-'+s.state_name;badge.textContent=s.state_name;
+  document.getElementById('raw_pct').textContent=s.tank_raw+'%';
+  document.getElementById('clean_pct').textContent=s.tank_clean+'%';
+  fillTank('raw_fill',s.tank_raw);fillTank('clean_fill',s.tank_clean);
+  s.actuators.forEach(a=>setInd(a.key,a.on));
+  document.getElementById('scans').textContent=s.scan_count;
+  document.getElementById('uptime').textContent=s.uptime_s+'s';
+  document.getElementById('starts').textContent=s.pump_raw_starts;
+  const il=document.getElementById('interlock');
+  il.textContent=s.interlock_ok?'OK':'DISABLED';il.style.color=s.interlock_ok?'#22c55e':'#ef4444';
+  // tiles
+  const t=document.getElementById('tiles');t.innerHTML='';
+  s.sensors.forEach(se=>{const d=document.createElement('div');d.className='tile';
+    d.innerHTML=`<div class="lab">${se.label}</div><div class="val">${se.value}<span class="u">${se.unit}</span></div><div class="bar"><i style="width:${se.pct}%"></i></div>`;
+    t.appendChild(d);});
+  // trend
+  RAWHIST.push(s.tank_raw);CLEANHIST.push(s.tank_clean);
+  if(RAWHIST.length>MAX){RAWHIST.shift();CLEANHIST.shift();}
+  trend('trend_raw',RAWHIST,100);trend('trend_clean',CLEANHIST,100);
+  // alarms
+  const al=document.getElementById('alarms');al.innerHTML='';
+  if(!s.alarms.length){al.innerHTML='<span class="pill ok">All systems nominal</span>';}
+  else s.alarms.forEach(a=>{const p=document.createElement('span');p.className='pill bad';p.textContent=a;al.appendChild(p);});
+}
+function clock(){document.getElementById('clock').textContent=new Date().toLocaleTimeString();}
+setInterval(tick,1000);setInterval(clock,1000);clock();tick();
+</script>
+</body>
+</html>

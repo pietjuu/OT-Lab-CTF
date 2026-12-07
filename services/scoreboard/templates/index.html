@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blauwater OT-CTF &mdash; Scoreboard</title>
+<style>
+ :root{--bg:#0b1220;--panel:#141d30;--panel2:#1b2742;--line:#27344f;--text:#e5ecf6;
+       --muted:#8aa0c0;--blue:#3b82f6;--green:#22c55e;--amber:#f59e0b;--red:#ef4444}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Arial,sans-serif}
+ header{padding:18px 20px;background:linear-gradient(90deg,#0f2a1e,#0b1220);border-bottom:1px solid var(--line)}
+ header h1{margin:0;font-size:20px}header .sub{color:var(--muted);font-size:13px;margin-top:3px}
+ .wrap{max-width:1000px;margin:0 auto;padding:16px}
+ .scorebar{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);
+           border-radius:12px;padding:14px 16px;margin-bottom:14px;flex-wrap:wrap}
+ .score{font-size:26px;font-weight:800}.score small{font-size:13px;color:var(--muted);font-weight:500}
+ .prog{flex:1;min-width:180px;height:12px;background:#0c1527;border-radius:7px;overflow:hidden}
+ .prog>i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#3b82f6)}
+ form.submit{display:flex;gap:8px;flex:1;min-width:260px}
+ form.submit input{flex:1;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0c1527;color:var(--text);font-family:ui-monospace,monospace}
+ form.submit button{border:0;border-radius:8px;background:var(--green);color:#042; font-weight:800;padding:10px 16px;cursor:pointer}
+ h2.cat{font-size:15px;margin:22px 0 6px}
+ .cat .d{color:var(--muted);font-size:13px;font-weight:400}
+ .chal{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0}
+ .chal.solved{border-color:var(--green);background:linear-gradient(90deg,rgba(34,197,94,.07),transparent)}
+ .chal .top{display:flex;align-items:center;gap:10px}
+ .chal .title{font-weight:700;font-size:15px}
+ .chal .pts{margin-left:auto;color:var(--amber);font-weight:700;font-size:13px}
+ .chal .tgt{font-size:11px;color:var(--muted);background:#0c1527;border:1px solid var(--line);padding:2px 8px;border-radius:999px}
+ .chal .obj{color:#b9c6dc;font-size:13px;margin:8px 0}
+ .chal .desc{font-size:13px;color:var(--muted);margin-bottom:8px}
+ .chk{width:20px;height:20px;border-radius:50%;border:2px solid #475569;display:inline-grid;place-items:center;font-size:12px}
+ .chk.on{background:var(--green);border-color:var(--green);color:#042}
+ details{margin-top:6px}summary{cursor:pointer;color:var(--blue);font-size:13px}
+ .hint{font-size:13px;color:#c9d4e6;background:#0c1527;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0}
+ #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);padding:12px 18px;border-radius:10px;
+        font-weight:700;opacity:0;transition:.2s;pointer-events:none}
+ #toast.show{opacity:1}.toast-ok{background:var(--green);color:#042}.toast-bad{background:var(--red);color:#fff}
+ .foot{color:var(--muted);font-size:12px;text-align:center;margin:24px 0}
+ .reset{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px}
+</style></head>
+<body>
+<header>
+ <h1>&#127987; Blauwater OT-CTF</h1>
+ <div class="sub">Capture flags across the water-treatment plant. Submit them below.</div>
+</header>
+<div class="wrap">
+ <div class="scorebar">
+  <div class="score"><span id="score">{{ score }}</span><small> / {{ total }} pts</small></div>
+  <div class="prog"><i id="progbar" style="width:{{ (100*n_solved/n_total)|round(0,'floor') }}%"></i></div>
+  <div style="color:var(--muted);font-size:13px"><span id="nsolved">{{ n_solved }}</span>/{{ n_total }} flags</div>
+  <form class="submit" onsubmit="return doSubmit(event)">
+   <input id="flag" placeholder="OTCTF{...}" autocomplete="off">
+   <button type="submit">Submit</button>
+  </form>
+ </div>
+
+ {% for cid, cname, cdesc in categories %}
+  <h2 class="cat">{{ cname }} <span class="d">&mdash; {{ cdesc }}</span></h2>
+  {% for c in challenges if c.category == cid %}
+   <div class="chal {{ 'solved' if c.id in solved else '' }}" id="chal-{{ c.id }}">
+    <div class="top">
+     <span class="chk {{ 'on' if c.id in solved else '' }}">{{ '✓' if c.id in solved else '' }}</span>
+     <span class="title">{{ c.title }}</span>
+     <span class="tgt">{{ c.target }}</span>
+     <span class="pts">{{ c.points }} pts</span>
+    </div>
+    <div class="obj">&#127919; {{ c.objective }}</div>
+    <div class="desc">{{ c.description }}</div>
+    <details>
+     <summary>Need a hint? ({{ c.hints|length }} available)</summary>
+     {% for h in c.hints %}<div class="hint">{{ loop.index }}. {{ h }}</div>{% endfor %}
+    </details>
+   </div>
+  {% endfor %}
+ {% endfor %}
+
+ <div class="foot">
+   Training environment &middot; flags are stored as hashes only.
+   <button class="reset" onclick="resetProgress()">Reset progress</button>
+ </div>
+</div>
+<div id="toast"></div>
+<script>
+function toast(msg,ok){const t=document.getElementById('toast');t.textContent=msg;
+ t.className='show '+(ok?'toast-ok':'toast-bad');setTimeout(()=>t.className='',2600);}
+async function doSubmit(e){e.preventDefault();
+ const flag=document.getElementById('flag').value.trim();if(!flag)return false;
+ const r=await (await fetch('/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({flag})})).json();
+ toast(r.msg,r.ok);
+ if(r.ok&&!r.already){document.getElementById('flag').value='';setTimeout(()=>location.reload(),900);}
+ return false;}
+async function resetProgress(){if(!confirm('Reset all progress?'))return;
+ await fetch('/reset',{method:'POST'});location.reload();}
+</script>
+</body></html>

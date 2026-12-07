@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blauwater HMI &mdash; Sign in</title>
+<style>
+ body{margin:0;height:100vh;display:grid;place-items:center;background:#0b1220;
+      font-family:system-ui,Arial,sans-serif;color:#e5ecf6}
+ .card{width:320px;background:#141d30;border:1px solid #27344f;border-radius:14px;padding:26px}
+ h1{font-size:18px;margin:0 0 4px}.sub{color:#8aa0c0;font-size:12px;margin-bottom:18px}
+ label{display:block;font-size:12px;color:#8aa0c0;margin:10px 0 4px}
+ input{width:100%;padding:10px;border-radius:8px;border:1px solid #27344f;background:#0c1527;color:#e5ecf6}
+ button{width:100%;margin-top:18px;padding:11px;border:0;border-radius:8px;
+        background:#3b82f6;color:#fff;font-weight:700;cursor:pointer}
+ .err{color:#ef4444;font-size:13px;margin-top:12px;min-height:16px}
+ .note{color:#52607a;font-size:11px;margin-top:16px;text-align:center}
+</style></head>
+<body>
+ <form class="card" method="post" action="/login">
+  <h1>&#9881; Blauwater HMI</h1>
+  <div class="sub">Operator Control Console &middot; OT network</div>
+  <label>Username</label><input name="username" autofocus autocomplete="off">
+  <label>Password</label><input name="password" type="password" autocomplete="off">
+  <button type="submit">Sign in</button>
+  <div class="err">{{ error or "" }}</div>
+  <div class="note">Authorized personnel only</div>
+ </form>
+</body></html>

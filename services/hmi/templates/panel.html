@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blauwater HMI &mdash; Control</title>
+<style>
+ :root{--bg:#0b1220;--panel:#141d30;--panel2:#1b2742;--line:#27344f;--text:#e5ecf6;
+       --muted:#8aa0c0;--blue:#3b82f6;--green:#22c55e;--red:#ef4444;--amber:#f59e0b}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Arial,sans-serif}
+ header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:#102244;border-bottom:1px solid var(--line)}
+ header h1{font-size:17px;margin:0}
+ .badge{margin-left:auto;padding:5px 12px;border-radius:999px;font-weight:700;font-size:12px}
+ .st-RUNNING{background:rgba(34,197,94,.15);color:var(--green);border:1px solid var(--green)}
+ .st-STOPPED{background:rgba(71,85,105,.2);color:#cbd5e1;border:1px solid #475569}
+ .st-ALARM{background:rgba(245,158,11,.15);color:var(--amber);border:1px solid var(--amber)}
+ .st-UNSAFE{background:rgba(239,68,68,.17);color:var(--red);border:1px solid var(--red)}
+ a.logout{color:var(--muted);font-size:12px;text-decoration:none;margin-left:10px}
+ main{max-width:1000px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+ @media(max-width:820px){main{grid-template-columns:1fr}}
+ .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+ .card h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 12px}
+ .flag{grid-column:1/-1;background:#0b1220;border:1px dashed var(--green);border-radius:10px;padding:12px 14px}
+ .flag b{color:var(--green);font-family:ui-monospace,Consolas,monospace}
+ .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+ .tile{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}
+ .tile .lab{font-size:11px;color:var(--muted)}.tile .val{font-size:17px;font-weight:700}
+ .row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1c2740}
+ .row:last-child{border:0}
+ button{border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;color:#fff}
+ .start{background:var(--green)}.stop{background:var(--red)}.apply{background:var(--blue)}
+ .sw{width:52px;height:28px;border-radius:999px;background:#334155;position:relative;cursor:pointer;border:0}
+ .sw.on{background:var(--green)}.sw.danger.on{background:var(--red)}
+ .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.15s}
+ .sw.on::after{left:27px}
+ input[type=number]{width:74px;padding:6px;border-radius:6px;border:1px solid var(--line);background:#0c1527;color:var(--text)}
+ .muted{color:var(--muted);font-size:12px}
+ .danger-note{color:var(--amber);font-size:12px;margin-top:6px}
+</style></head>
+<body>
+<header>
+ <h1>&#9881; Blauwater HMI &mdash; Control Console</h1>
+ <span id="badge" class="badge st-STOPPED">--</span>
+ <a class="logout" href="/logout">Sign out</a>
+</header>
+<main>
+ <div class="flag">&#9873; Operator access granted. Flag: <b>{{ flag }}</b></div>
+
+ <section class="card" style="grid-column:1/-1">
+  <h2>Live Process</h2>
+  <div id="tiles" class="tiles"></div>
+ </section>
+
+ <section class="card">
+  <h2>Plant Control</h2>
+  <div class="row"><span>Run / Stop</span>
+    <span><button id="btnStart" class="start" onclick="setRun(true)">START</button>
+          <button id="btnStop" class="stop" onclick="setRun(false)">STOP</button></span></div>
+  <div class="row"><span>Maintenance (manual) mode</span>
+    <button class="sw" id="sw_MAINT_MODE" onclick="toggleCoil('MAINT_MODE')"></button></div>
+  <div class="row"><span>Safety interlock (high level)</span>
+    <button class="sw danger" id="sw_INTERLOCK" onclick="toggleCoil('INTERLOCK')"></button></div>
+  <div class="danger-note">Manual actuators below only take effect in maintenance mode.</div>
+  <div class="row"><span>Raw-water pump (manual)</span>
+    <button class="sw" id="sw_MAN_PUMP_RAW" onclick="toggleCoil('MAN_PUMP_RAW')"></button></div>
+  <div class="row"><span>Inlet valve (manual)</span>
+    <button class="sw" id="sw_MAN_VALVE_INLET" onclick="toggleCoil('MAN_VALVE_INLET')"></button></div>
+  <div class="row"><span>Distribution pump (manual)</span>
+    <button class="sw" id="sw_MAN_PUMP_DIST" onclick="toggleCoil('MAN_PUMP_DIST')"></button></div>
+  <div class="row"><span>Outlet valve (manual)</span>
+    <button class="sw" id="sw_MAN_VALVE_OUTLET" onclick="toggleCoil('MAN_VALVE_OUTLET')"></button></div>
+ </section>
+
+ <section class="card">
+  <h2>Setpoints</h2>
+  <div id="setpoints"></div>
+  <div class="muted" style="margin-top:8px">Values apply immediately (Modbus write to PLC).</div>
+ </section>
+</main>
+<script>
+const SETPOINTS=[
+ ["SP_RAW_LOW","Raw tank low","%"],["SP_RAW_HIGH","Raw tank high","%"],
+ ["SP_CLEAN_LOW","Clean tank low","%"],["SP_CLEAN_HIGH","Clean tank high","%"],
+ ["CMD_DOSE_RATE","Dose rate","%"],["CMD_FLOW_TARGET","Flow target","L/min"]];
+function buildSetpoints(){const c=document.getElementById('setpoints');
+ SETPOINTS.forEach(([k,l,u])=>{const d=document.createElement('div');d.className='row';
+  d.innerHTML=`<span>${l}</span><span><input type=number id="sp_${k}" step="1"> <span class=muted>${u}</span>
+   <button class="apply" onclick="applySp('${k}')">Set</button></span>`;c.appendChild(d);});}
+async function cmd(body){await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});refresh();}
+function setRun(on){cmd({action:'set_run',on});}
+function toggleCoil(name){const on=!document.getElementById('sw_'+name).classList.contains('on');cmd({action:'write_coil',name,on});}
+function applySp(name){const v=document.getElementById('sp_'+name).value;cmd({action:'set_setpoint',name,value:parseFloat(v)});}
+async function refresh(){let s;try{s=await (await fetch('/api/state')).json();}catch(e){return;}
+ if(s.error){location='/';return;}
+ const b=document.getElementById('badge');
+ if(!s.online){b.className='badge st-STOPPED';b.textContent='PLC OFFLINE';return;}
+ b.className='badge st-'+s.state_name;b.textContent=s.state_name;
+ const t=document.getElementById('tiles');t.innerHTML='';
+ Object.entries(s.sensors).forEach(([k,v])=>{const d=document.createElement('div');d.className='tile';
+  d.innerHTML=`<div class=lab>${v.label}</div><div class=val>${v.value}<span class=muted style="font-size:11px"> ${v.unit}</span></div>`;t.appendChild(d);});
+ for(const [k,on] of Object.entries(s.coils)){const e=document.getElementById('sw_'+k);if(e)e.classList.toggle('on',on);}
+ for(const [k,v] of Object.entries(s.setpoints)){const e=document.getElementById('sp_'+k);if(e&&document.activeElement!==e)e.value=v;}
+}
+buildSetpoints();setInterval(refresh,1200);refresh();
+</script>
+</body></html>

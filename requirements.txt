@@ -1,0 +1,5 @@
+# Pinned for reproducibility and clean arm64 (Raspberry Pi) installs.
+# All three are pure-Python wheels -> no compiler needed on the Pi.
+pymodbus==3.6.9
+Flask==3.0.3
+paho-mqtt==2.1.0
