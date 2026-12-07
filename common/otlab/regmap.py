@@ -1,80 +1,69 @@
 """Modbus register map for the Blauwater water-treatment plant.
 
-This is the SINGLE SOURCE OF TRUTH for every Modbus address in the lab.
-The soft-PLC, the plant simulator, the HMI, the SCADA dashboard and the
-OpenPLC Structured-Text program all follow this map. If you change an
-address here, keep plc/openplc/program/plant.st in step (it is documented
-there too).
+SINGLE SOURCE OF TRUTH for every Modbus address in the lab. The soft-PLC, the
+plant simulator / field agent, the HMI, the SCADA dashboard and the OpenPLC
+Structured-Text program all follow this map.
 
-Modbus address spaces used (0-based addressing as pymodbus expects):
+Design note - why only coils + holding registers
+-------------------------------------------------
+OpenPLC (and the soft-PLC) expose the PLC I/O image over Modbus as:
 
-  Coils            (0x, FC01/05/15, read + write)  -> actuators & mode flags
-  Discrete Inputs  (1x, FC02,       read only)     -> status bits + a hidden flag
-  Input Registers  (3x, FC04,       read only)     -> read-only sensor mirror
-  Holding Registers(4x, FC03/06/16, read + write)  -> setpoints, sensors, status, flags
+    Coils             (0x, FC01/05/15, read+write) <-> %QX  (program outputs)
+    Holding Registers (4x, FC03/06/16, read+write) <-> %QW  (program outputs)
+
+Discrete inputs (%IX) and input registers (%IW) are read-only *inputs*; a PLC
+program cannot drive them and an external Modbus client cannot write them, so
+we deliberately keep the whole lab on the writable coil + holding-register
+surface. That is also exactly the surface an attacker abuses in the real world.
+
+Convention:
+  * The PLC *writes* actuator coils, status coils and status holding regs,
+    and *reads* the setpoint and sensor holding registers.
+  * The plant simulator / field agent writes the sensor holding registers and
+    materialises the flags (so flags stay runtime-configurable in BOTH PLC
+    modes - the compiled ST program never contains a flag string).
 
 Engineering-unit scaling (values travel as 16-bit integers on the wire):
-
-  level    0..1000   => 0.0 .. 100.0 %      (divide by 10)
-  flow     0..2000   => 0.0 .. 200.0 L/min  (divide by 10)
-  pressure 0..1000   => 0.00 .. 10.00 bar   (divide by 100)
-  temp     0..1000   => 0.0 .. 100.0 degC   (divide by 10)
-  ph       0..1400   => 0.00 .. 14.00 pH    (divide by 100)
-  turb     0..1000   => 0.0 .. 100.0 NTU    (divide by 10)
+  level 0..1000 => 0..100.0%   | flow 0..2000 => 0..200.0 L/min (/10)
+  pressure 0..1000 => 0..10.00 bar (/100) | temp 0..1000 => 0..100.0C (/10)
+  ph 0..1400 => 0..14.00 (/100) | turbidity 0..1000 => 0..100.0 NTU (/10)
 """
 
 # --------------------------------------------------------------------------- #
 # Coils (0x) - read / write
 # --------------------------------------------------------------------------- #
 COIL = {
-    "PUMP_RAW":            0,   # raw-water intake pump      (PLC writes)
-    "PUMP_DIST":           1,   # treated-water dist. pump   (PLC writes)
-    "VALVE_INLET":         2,   # inlet valve                (PLC writes)
-    "VALVE_OUTLET":        3,   # outlet valve               (PLC writes)
-    "DOSER":               4,   # chemical dosing pump       (PLC writes)
-    "UV_LAMP":             5,   # UV disinfection lamp       (PLC writes)
-    "ALARM":               6,   # alarm beacon               (PLC writes)
-    # --- externally-writable control flags (attack surface) ---------------- #
-    "MAINT_MODE":         10,   # 1 = maintenance/manual mode (operator or attacker)
+    # --- actuators: PLC writes, plant simulator reads --------------------- #
+    "PUMP_RAW":            0,
+    "PUMP_DIST":           1,
+    "VALVE_INLET":         2,
+    "VALVE_OUTLET":        3,
+    "DOSER":               4,
+    "UV_LAMP":             5,
+    "ALARM":               6,
+
+    # --- control-mode flags: externally writable (attack surface) -------- #
+    "MAINT_MODE":         10,   # 1 = maintenance/manual mode
     "INTERLOCK":          11,   # 1 = high-level safety interlock ENABLED (default)
-    "MAN_PUMP_RAW":       12,   # manual actuator commands, honoured only in MAINT_MODE
+    "MAN_PUMP_RAW":       12,   # manual commands, honoured only in MAINT_MODE
     "MAN_PUMP_DIST":      13,
     "MAN_VALVE_INLET":    14,
     "MAN_VALVE_OUTLET":   15,
+
+    # --- status bits: PLC writes, everyone reads ------------------------- #
+    "ST_RUNNING":         20,
+    "ST_RAW_LOW":         21,
+    "ST_RAW_HIGH":        22,
+    "ST_CLEAN_LOW":       23,
+    "ST_CLEAN_HIGH":      24,
+    "ST_OVERFLOW":        25,
+    "ST_ALARM":           26,
+    "ST_INTERLOCK_OK":    27,
 }
 
-# --------------------------------------------------------------------------- #
-# Discrete Inputs (1x) - read only
-# --------------------------------------------------------------------------- #
-DISC = {
-    "RUNNING":             0,
-    "RAW_LOW":             1,
-    "RAW_HIGH":            2,
-    "CLEAN_LOW":           3,
-    "CLEAN_HIGH":          4,
-    "OVERFLOW":            5,
-    "ALARM_ACTIVE":        6,
-    "INTERLOCK_OK":        7,
-}
-# A short secret is encoded one-bit-per-address starting here. Enumerate the
-# discrete inputs, read the bits, repack to bytes -> ASCII. (Modbus coil chall.)
-DISC_FLAG_BASE = 100
-
-# --------------------------------------------------------------------------- #
-# Input Registers (3x) - read only  (a convenient read-only recon mirror)
-# --------------------------------------------------------------------------- #
-IREG = {
-    "TANK_RAW":            0,
-    "TANK_CLEAN":          1,
-    "FLOW":                2,
-    "PRESSURE":            3,
-    "TEMP":                4,
-    "TURBIDITY":           5,
-    "PH":                  6,
-    "CHEM":                7,
-    "PLANT_STATE":         8,
-    "SCAN_LO":             9,   # scan counter low word
-}
+# A short secret is written one-bit-per-coil starting here by the field agent.
+# Enumerate the coils, read the bits, repack to bytes -> ASCII. (coil challenge)
+COIL_FLAG_BASE = 100
 
 # --------------------------------------------------------------------------- #
 # Holding Registers (4x) - read / write
@@ -107,7 +96,7 @@ HREG = {
     "ALARMS":             44,   # bitmask of active alarms
 }
 
-# Plant state enumeration (HREG['PLANT_STATE'] / IREG['PLANT_STATE'])
+# Plant state enumeration
 STATE_STOPPED = 0
 STATE_RUNNING = 1
 STATE_ALARM   = 2
@@ -122,30 +111,28 @@ ALARM_HIGH_TEMP      = 1 << 3
 ALARM_INTERLOCK_OFF  = 1 << 4
 
 # --------------------------------------------------------------------------- #
-# Flag register areas (holding registers)
+# Flag register areas (holding registers) - materialised by the field agent
 # --------------------------------------------------------------------------- #
-# FLAG_MB_ASCII   : the flag's ASCII bytes sit here permanently, 2 chars/reg
-#                   (hi byte = first char). Read + decode. (FC03)
+# FLAG_MB_ASCII  : flag ASCII sits here permanently, 2 chars/reg (FC03 decode).
 FLAG_ASCII_BASE   = 200
-FLAG_ASCII_LEN    = 24   # registers reserved (48 chars max)
+FLAG_ASCII_LEN    = 24
 
-# FLAG_MB_SNIFF   : a maintenance service writes the flag here every ~15 s with
-#                   FC16, and the PLC zeroes it again on the very next scan, so a
-#                   data read almost always sees zeros -- you must capture it on
-#                   the wire (tcpdump / Wireshark).
+# FLAG_MB_SNIFF  : the field agent writes the flag here every ~15 s and clears
+#                  it a moment later, so a data read almost always sees zeros -
+#                  capture it on the wire (tcpdump / Wireshark).
 SNIFF_BASE        = 250
 SNIFF_LEN         = 24
 
-# FLAG_MB_WRITE   : write the magic value to WRITE_TRIGGER and the PLC publishes
-#                   the flag ASCII into WRITE_REVEAL_BASE.. (unauth write impact)
+# FLAG_MB_WRITE  : write the magic value to WRITE_TRIGGER and the field agent
+#                  publishes the flag into WRITE_REVEAL_BASE (unauth write impact)
 WRITE_TRIGGER     = 300
 WRITE_MAGIC       = 0x1337
 WRITE_REVEAL_BASE = 301
 WRITE_REVEAL_LEN  = 24
 
-# FLAG_MB_SAFETY  : disable the interlock (coil INTERLOCK -> 0) AND drive the raw
-#                   tank into overflow; the PLC latches STATE_UNSAFE and writes
-#                   the safety flag here. (safety-interlock bypass)
+# FLAG_MB_SAFETY : disable the interlock (coil INTERLOCK -> 0) AND drive the raw
+#                  tank into overflow; the PLC latches STATE_UNSAFE and the field
+#                  agent writes the safety flag here. (safety-interlock bypass)
 SAFETY_REVEAL_BASE = 330
 SAFETY_REVEAL_LEN  = 24
 
@@ -164,7 +151,6 @@ SENSORS = [
     ("SENS_CHEM",       "Chem tank",        "%",     10, 0, 100),
 ]
 
-# Actuator coils shown as indicators / controllable from the HMI
 ACTUATORS = [
     ("PUMP_RAW",     "Raw-water pump"),
     ("PUMP_DIST",    "Distribution pump"),
@@ -175,7 +161,6 @@ ACTUATORS = [
     ("ALARM",        "Alarm beacon"),
 ]
 
-# Setpoints the HMI may write
 SETPOINTS = [
     ("SP_RAW_LOW",     "Raw tank low setpoint",   "%",     10),
     ("SP_RAW_HIGH",    "Raw tank high setpoint",  "%",     10),
@@ -185,7 +170,6 @@ SETPOINTS = [
     ("CMD_FLOW_TARGET","Distribution flow target","L/min", 10),
 ]
 
-# Default setpoint values written once at PLC start-up.
 DEFAULT_SETPOINTS = {
     "SP_RAW_LOW":   200,
     "SP_RAW_HIGH":  850,
@@ -196,31 +180,22 @@ DEFAULT_SETPOINTS = {
     "CMD_FLOW_TARGET":600,
 }
 
-# Default TCP service coordinates (container-internal)
 MODBUS_PORT = 502
 DEFAULT_UNIT = 1
 
 
 # --------------------------------------------------------------------------- #
-# Small helpers for encoding flags into register banks
+# Helpers for encoding flags into register / coil banks
 # --------------------------------------------------------------------------- #
 def ascii_to_registers(text, length):
-    """Pack an ASCII string into `length` 16-bit registers, 2 chars each.
-
-    First character goes into the high byte so a Wireshark/hex view reads
-    left-to-right. Unused space is zero-padded; the string is truncated to
-    fit `length*2` characters.
-    """
+    """Pack an ASCII string into `length` 16-bit registers, 2 chars each
+    (first char = high byte, so a hex view reads left-to-right)."""
     data = text.encode("ascii", "replace")[: length * 2]
     data = data + b"\x00" * (length * 2 - len(data))
-    regs = []
-    for i in range(0, len(data), 2):
-        regs.append((data[i] << 8) | data[i + 1])
-    return regs
+    return [(data[i] << 8) | data[i + 1] for i in range(0, len(data), 2)]
 
 
 def registers_to_ascii(regs):
-    """Inverse of ascii_to_registers: decode registers back to a string."""
     out = bytearray()
     for r in regs:
         out.append((r >> 8) & 0xFF)
@@ -229,10 +204,7 @@ def registers_to_ascii(regs):
 
 
 def ascii_to_bits(text):
-    """Return a list of 0/1 bits (MSB-first per byte) for a string.
-
-    Used to spread a short secret across discrete inputs.
-    """
+    """List of 0/1 bits (MSB-first per byte) for a string."""
     bits = []
     for ch in text.encode("ascii", "replace"):
         for b in range(7, -1, -1):
@@ -241,7 +213,6 @@ def ascii_to_bits(text):
 
 
 def bits_to_ascii(bits):
-    """Inverse of ascii_to_bits."""
     out = bytearray()
     for i in range(0, len(bits) - 7, 8):
         byte = 0

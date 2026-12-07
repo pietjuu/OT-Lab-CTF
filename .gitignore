@@ -12,7 +12,6 @@ venv/
 build/
 *.pcap
 *.pcapng
-!jumpbox/artifacts/*.pcapng
 
 # Editor / OS
 .DS_Store

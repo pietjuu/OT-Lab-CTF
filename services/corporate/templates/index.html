@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blauwater BV &mdash; Smart Water Utilities</title>
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;font-family:Georgia,'Times New Roman',serif;color:#1b2a3a;background:#f4f7fb}
+ header{background:#0e4a7b;color:#fff;padding:0}
+ nav{display:flex;align-items:center;gap:22px;max-width:960px;margin:0 auto;padding:16px 20px}
+ nav .logo{font-size:20px;font-weight:700;letter-spacing:.5px}
+ nav a{color:#cfe3f5;text-decoration:none;font-size:14px}
+ .hero{background:linear-gradient(120deg,#0e4a7b,#1573b8);color:#fff;padding:60px 20px}
+ .hero .in{max-width:960px;margin:0 auto}
+ .hero h1{font-size:34px;margin:0 0 10px}.hero p{font-size:17px;color:#dbeafe;max-width:640px}
+ main{max-width:960px;margin:0 auto;padding:30px 20px}
+ .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+ .card{background:#fff;border:1px solid #dde6f0;border-radius:10px;padding:18px}
+ .card h3{margin:0 0 8px;color:#0e4a7b}
+ footer{background:#0b2439;color:#9fb4c9;font-size:13px;padding:24px 20px;margin-top:30px}
+ footer .in{max-width:960px;margin:0 auto}
+</style></head>
+<body>
+<header><nav>
+  <span class="logo">&#128167; Blauwater BV</span>
+  <a href="/">Home</a><a href="#services">Services</a><a href="#about">About</a>
+  <a href="#contact">Contact</a>
+</nav></header>
+<section class="hero"><div class="in">
+  <h1>Clean water, intelligently managed.</h1>
+  <p>Blauwater operates municipal water-treatment plants across the region,
+     combining proven process engineering with modern remote monitoring.</p>
+</div></section>
+<main>
+  <div class="grid" id="services">
+    <div class="card"><h3>Treatment</h3><p>Multi-stage filtration, dosing and UV
+       disinfection delivering drinking-grade water 24/7.</p></div>
+    <div class="card"><h3>Telemetry</h3><p>Our SCADA platform streams live plant
+       data so operators always know the state of the process.</p></div>
+    <div class="card"><h3>Reliability</h3><p>Redundant pumps and automated safety
+       interlocks keep the plant running safely and continuously.</p></div>
+  </div>
+  <h2 id="about" style="color:#0e4a7b;margin-top:30px">About Blauwater</h2>
+  <p>Founded in 2011, Blauwater BV maintains the Blauwater facility and its
+     control systems. Our engineering team manages the plant both on-site and
+     remotely via a dedicated engineering workstation.</p>
+  <p id="contact">Questions? Contact <a href="mailto:ops@blauwater.local">ops@blauwater.local</a>.</p>
+</main>
+<footer><div class="in">
+  &copy; 2026 Blauwater BV &middot; Internal systems are monitored &middot;
+  Unauthorized access is prohibited.
+</div></footer>
+<!-- staging site. TODO before go-live:
+     * remove /backup/ directory (deploy notes still in there!)
+     * check response headers, we left a debug token enabled
+     * the OT network must not stay on the same flat subnet as corporate -->
+</body></html>

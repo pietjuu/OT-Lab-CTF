@@ -1,0 +1,195 @@
+# Blauwater OT-Lab-CTF
+#
+# Two segmented networks:
+#   it_net  (172.29.0.0/24) - "corporate" IT. Published to the lab host.
+#   ot_net  (172.30.0.0/24) - "process" OT.  NOT published; reach it by pivoting
+#                             through the jumpbox (the only dual-homed host).
+#
+# Published to the host (the attack surface):
+#   scoreboard  :${PORT_SCOREBOARD}   corporate :${PORT_CORPORATE}
+#   scada       :${PORT_SCADA}         jumpbox SSH :${PORT_JUMPBOX_SSH}
+# Everything OT (PLC Modbus/web, HMI, MQTT, plant sim) is reachable only from
+# inside the lab - i.e. after you pivot.
+#
+# PLC mode is a compose profile (COMPOSE_PROFILES in .env): soft (default) or openplc.
+
+x-python: &python
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: otlab-python:latest
+  restart: unless-stopped
+
+services:
+  # ------------------------------------------------------------------ IT ---
+  scoreboard:
+    <<: *python
+    container_name: blauwater-scoreboard
+    command: python3 services/scoreboard/app.py
+    environment:
+      PORT: "8000"
+      SCOREBOARD_DATA: /data/progress.json
+    volumes:
+      - scoreboard_data:/data
+    ports:
+      - "${PORT_SCOREBOARD:-8000}:8000"
+    networks: [it_net]
+    mem_limit: 160m
+
+  corporate:
+    <<: *python
+    container_name: blauwater-corporate
+    command: python3 services/corporate/app.py
+    environment:
+      PORT: "8080"
+      FLAG_RECON: ${FLAG_RECON}
+      CORP_SSH_USER: ${CORP_SSH_USER}
+      CORP_SSH_PASS: ${CORP_SSH_PASS}
+      PORT_JUMPBOX_SSH: ${PORT_JUMPBOX_SSH}
+    ports:
+      - "${PORT_CORPORATE:-8080}:8080"
+    networks: [it_net]
+    mem_limit: 160m
+
+  # --------------------------------------------------------- IT <-> OT ------
+  jumpbox:
+    build:
+      context: .
+      dockerfile: jumpbox/Dockerfile
+    image: otlab-jumpbox:latest
+    container_name: blauwater-jumpbox
+    restart: unless-stopped
+    environment:
+      CORP_SSH_USER: ${CORP_SSH_USER}
+      CORP_SSH_PASS: ${CORP_SSH_PASS}
+      PLC_HOST: plc
+      SNIFF_PERIOD: "12"
+      FLAG_FOOTHOLD: ${FLAG_FOOTHOLD}
+      FLAG_STEGO: ${FLAG_STEGO}
+      FLAG_PCAP: ${FLAG_PCAP}
+      FLAG_MB_SNIFF: ${FLAG_MB_SNIFF}
+    ports:
+      - "${PORT_JUMPBOX_SSH:-2222}:22"
+    networks: [it_net, ot_net]
+    cap_add: [NET_ADMIN, NET_RAW]
+    mem_limit: 320m
+
+  # ------------------------------------------------------------------ OT ---
+  # PLC - soft mode (default)
+  plc_soft:
+    <<: *python
+    profiles: [soft]
+    container_name: blauwater-plc
+    hostname: plc
+    command: python3 plc/softplc/softplc.py
+    environment:
+      MODBUS_PORT: "502"
+      PLC_WEB_PORT: "8080"
+      PLC_WEB_USER: ${PLC_WEB_USER}
+      PLC_WEB_PASS: ${PLC_WEB_PASS}
+      FLAG_PLC_ADMIN: ${FLAG_PLC_ADMIN}
+    networks:
+      ot_net:
+        aliases: [plc]
+    mem_limit: 160m
+
+  # PLC - OpenPLC mode (authentic runtime); requires the openplc:v3 base image
+  plc_openplc:
+    build:
+      context: .
+      dockerfile: plc/openplc/Dockerfile
+      args:
+        OPENPLC_BASE: ${OPENPLC_BASE:-openplc:v3}
+    image: otlab-openplc:latest
+    profiles: [openplc]
+    container_name: blauwater-plc
+    hostname: plc
+    restart: unless-stopped
+    environment:
+      MODBUS_PORT: "502"
+      FLAG_PLC_ADMIN: ${FLAG_PLC_ADMIN}
+    networks:
+      ot_net:
+        aliases: [plc]
+    mem_limit: 700m
+
+  plantsim:
+    <<: *python
+    container_name: blauwater-plantsim
+    command: python3 services/plantsim/plantsim.py
+    environment:
+      PLC_HOST: plc
+      SIM_TICK: "1.0"
+      FLAG_MB_ASCII: ${FLAG_MB_ASCII}
+      FLAG_MB_COILS: ${FLAG_MB_COILS}
+      FLAG_MB_WRITE: ${FLAG_MB_WRITE}
+      FLAG_MB_SAFETY: ${FLAG_MB_SAFETY}
+    networks: [ot_net]
+    mem_limit: 160m
+
+  hmi:
+    <<: *python
+    container_name: blauwater-hmi
+    command: python3 services/hmi/app.py
+    environment:
+      PORT: "5000"
+      PLC_HOST: plc
+      HMI_USER: ${HMI_USER}
+      HMI_PASS: ${HMI_PASS}
+      FLAG_PIVOT: ${FLAG_PIVOT}
+      FLAG_HMI_ADMIN: ${FLAG_HMI_ADMIN}
+    networks: [ot_net]
+    mem_limit: 160m
+
+  scada:
+    <<: *python
+    container_name: blauwater-scada
+    command: python3 services/scada/app.py
+    environment:
+      PORT: "8050"
+      PLC_HOST: plc
+    ports:
+      - "${PORT_SCADA:-8050}:8050"
+    networks: [ot_net]
+    mem_limit: 160m
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    container_name: blauwater-mqtt
+    restart: unless-stopped
+    volumes:
+      - ./services/mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks:
+      ot_net:
+        aliases: [mqtt]
+    mem_limit: 64m
+
+  mqtt_bridge:
+    <<: *python
+    container_name: blauwater-mqtt-bridge
+    command: python3 services/mqtt_bridge/bridge.py
+    environment:
+      BROKER_HOST: mqtt
+      PLC_HOST: plc
+      MQTT_PERIOD: "3"
+      FLAG_MQTT_WILD: ${FLAG_MQTT_WILD}
+      FLAG_MQTT_CREDS: ${FLAG_MQTT_CREDS}
+      CORP_SSH_USER: ${CORP_SSH_USER}
+      CORP_SSH_PASS: ${CORP_SSH_PASS}
+    networks: [ot_net]
+    mem_limit: 160m
+
+networks:
+  it_net:
+    name: blauwater_it
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24
+  ot_net:
+    name: blauwater_ot
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  scoreboard_data:

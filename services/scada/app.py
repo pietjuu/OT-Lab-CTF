@@ -21,9 +21,8 @@ plc = PlcClient(PLC_HOST, PLC_PORT)
 
 def read_state():
     sensors = plc.read_hr(R.HREG["SENS_TANK_RAW"], 8)
-    coils = plc.read_coils(0, 7)
+    coils = plc.read_coils(0, 28)   # actuators (0..6), modes (10..15), status (20..27)
     status = plc.read_hr(R.HREG["PLANT_STATE"], 5)
-    di = plc.read_di(0, 8)
     if sensors is None or coils is None or status is None:
         return {"online": False}
 
@@ -67,7 +66,7 @@ def read_state():
         "pump_raw_starts": status[2],
         "uptime_s": status[3],
         "alarms": alarms,
-        "interlock_ok": bool(di[R.DISC["INTERLOCK_OK"]]) if di else True,
+        "interlock_ok": bool(coils[R.COIL["INTERLOCK"]]),
     }
 
 

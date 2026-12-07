@@ -62,12 +62,14 @@ CHALLENGES = [
             "The plant's control systems live on a separate network the Internet "
             "cannot reach directly. From the jumpbox you now straddle both "
             "networks. Discover the OT subnet, enumerate it, and prove you reached "
-            "the SCADA layer - its web server greets OT-side clients with a flag."),
+            "the control layer - the HMI greets OT-side clients with a flag header. "
+            "(You can watch the plant on the corporate SCADA view without pivoting, "
+            "but controlling it means getting into OT.)"),
         hints=[
             "On the jumpbox: `ip addr` / `ip route` show a second network. Sweep it "
             "with nmap.",
-            "The SCADA dashboard and HMI answer only on the OT subnet. Pull the HTTP "
-            "headers of the SCADA host from the jumpbox (curl -I).",
+            "The HMI answers only on the OT subnet. Pull its HTTP response headers "
+            "from the jumpbox: `curl -I http://<hmi-ip>:5000` - look for X-OT-Flag.",
         ],
     ),
     dict(
@@ -117,13 +119,13 @@ CHALLENGES = [
     dict(
         id="mb_coils", category="modbus", title="A Message in Bits", points=150,
         target="PLC Modbus/TCP :502",
-        objective="Enumerate discrete inputs and reconstruct data from bits.",
+        objective="Enumerate coils and reconstruct data from bits.",
         description=(
-            "Coils and discrete inputs are single bits. A short message has been "
-            "spread across the discrete-input space starting at address 100 - one "
-            "bit per address. Read them and rebuild the bytes."),
+            "Coils are single bits. A short message has been spread across the coil "
+            "space starting at address 100 - one bit per coil. Read them and rebuild "
+            "the bytes."),
         hints=[
-            "FC02 read-discrete-inputs, start 100, count ~160.",
+            "FC01 read-coils, start 100, count 256.",
             "Group the bits into bytes (MSB first) and decode to ASCII. Stop at the "
             "first null byte.",
         ],
@@ -219,10 +221,10 @@ CHALLENGES = [
             "jumpbox. Somewhere in that capture, data was exfiltrated in plain "
             "sight. Find it."),
         hints=[
-            "Copy the .pcapng off the jumpbox (scp) and open it in Wireshark, or use "
-            "tshark on the box.",
+            "The capture is /opt/engineering/capture.pcap. Copy it off with scp and "
+            "open it in Wireshark, or run `strings capture.pcap` / tshark on the box.",
             "Filter for mqtt and for modbus. The exfiltrated bytes are readable "
-            "ASCII inside an application payload.",
+            "ASCII inside an MQTT PUBLISH payload.",
         ],
     ),
     dict(
