@@ -95,7 +95,7 @@ Then open:
 
 | URL | What |
 |-----|------|
-| http://localhost:8000 | **Scoreboard** — the 14 challenges + submit flags |
+| http://localhost:8000 | **Scoreboard** — the 19 challenges + submit flags |
 | http://localhost:8080 | **Corporate website** — your starting point (recon) |
 | http://localhost:8050 | **SCADA** — watch the plant run (read‑only) |
 | `ssh engineer@localhost -p 2222` | the **jumpbox** (you have to find the password) |
@@ -135,16 +135,16 @@ recommended default.
 
 ## The CTF
 
-**14 flags, 2000 points**, in four categories. Flags look like `OTCTF{...}`.
+**19 flags, 2650 points**, in four categories. Flags look like `OTCTF{...}`.
 Submit them on the scoreboard (`:8000`), which stores only SHA‑256 hashes and shows
 your progress and progressive hints.
 
 | Category | Flags | Theme |
 |---|---|---|
-| **Access & Pivot** | 5 | Recon → leaked creds → foothold → cross into OT → HMI/PLC logins |
-| **Modbus** | 5 | ASCII in registers, bits in coils, sniffing transient writes, unauth write impact, safety‑interlock bypass |
-| **MQTT** | 2 | Open broker, retained messages, IT/OT data leaks |
-| **Forensics & Creative** | 2 | Offline PCAP analysis, base64 "stego" in a PLC backup |
+| **Access & Pivot** | 6 | Recon → leaked creds → foothold → cross into OT → HMI/PLC logins → a readable root backup |
+| **Modbus** | 6 | ASCII in registers, bits in coils, byte‑order decode, sniffing transient writes, unauth write impact, safety‑interlock bypass |
+| **MQTT** | 3 | Open broker, retained secrets, and a command channel you can publish to |
+| **Forensics & Creative** | 4 | HTML‑comment leak, offline PCAP analysis, base64 "stego", a historian CSV export |
 
 - Players: [docs/03-challenges.md](docs/03-challenges.md) (no spoilers).
 - Instructors / answer key: [docs/04-walkthrough.md](docs/04-walkthrough.md)

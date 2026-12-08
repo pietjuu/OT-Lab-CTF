@@ -80,6 +80,7 @@ rather than baked into the PLC, so they are identical in soft‑PLC and OpenPLC 
 |------|------------------|-------------------|
 | `mb_ascii` | field agent writes ASCII to holding regs 200.. at startup | `FC03` 200 |
 | `mb_coils` | field agent writes bits to coils 100.. at startup | `FC01` 100 |
+| `mb_endian` | field agent writes **byte‑swapped** ASCII to holding regs 400.. at startup | `FC03` 400 (swap each word's bytes) |
 | `mb_write` | field agent watches reg 300 for `0x1337`, then reveals to 301.. | `FC03` 301 after `FC06` 300 |
 | `mb_safety` | field agent watches `PLANT_STATE`; on latched UNSAFE reveals to 330.. | `FC03` 330 |
 | `mb_sniff` | **jumpbox** root agent writes to reg 250 and clears it 0.2 s later | packet capture of `FC16`→250 |
@@ -115,5 +116,5 @@ Attacker ─ssh──▶ jumpbox(:2222) ══ pivot ══▶ OT network
      curl ─▶ hmi:5000 (X-OT-Flag header), http login (hmi_admin)
      curl ─▶ plc:8080 (plc_admin)
      files in /opt/engineering ─▶ capture.pcap (pcap), plant_backup.st (stego)
-Attacker ─http─▶ scoreboard(:8000) submit 14 flags → 2000 pts
+Attacker ─http─▶ scoreboard(:8000) submit 19 flags → 2650 pts
 ```

@@ -30,7 +30,8 @@ def headers(resp):
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    # a 'staging build' token is left in an HTML comment (challenge: web_source)
+    return render_template("index.html", build_token=flags.get_flag("web_source"))
 
 
 @app.route("/robots.txt")

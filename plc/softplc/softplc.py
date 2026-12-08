@@ -36,7 +36,7 @@ TICK = float(os.environ.get("PLC_TICK", "0.5"))
 store = ModbusSlaveContext(
     di=ModbusSequentialDataBlock(0, [0] * 16),
     co=ModbusSequentialDataBlock(0, [0] * 512),   # coils incl. flag-bit bank at 100..
-    hr=ModbusSequentialDataBlock(0, [0] * 400),
+    hr=ModbusSequentialDataBlock(0, [0] * 512),   # holding regs incl. flag banks (200/250/300/330/400)
     ir=ModbusSequentialDataBlock(0, [0] * 16),
     zero_mode=True,
 )

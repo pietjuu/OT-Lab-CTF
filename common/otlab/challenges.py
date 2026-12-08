@@ -101,6 +101,22 @@ CHALLENGES = [
         ],
     ),
 
+    dict(
+        id="jb_backup", category="access", title="Backups Nobody Guards", points=150,
+        target="jumpbox filesystem",
+        objective="Find sensitive data left world-readable on the jumpbox.",
+        description=(
+            "Root on the jumpbox runs a little backup job. Like a lot of backup "
+            "jobs, it wrote its output somewhere it should not have - readable by "
+            "every user on the box, including you. Enumerate the filesystem for "
+            "files you can read but were never meant to."),
+        hints=[
+            "After your foothold, check the usual backup spots: /var/backups, /tmp, "
+            "/opt. Try `ls -la /var/backups`.",
+            "Read the backup file - the flag is inside it in clear text.",
+        ],
+    ),
+
     # ---------------------------- MODBUS --------------------------------- #
     dict(
         id="mb_ascii", category="modbus", title="Registers Tell Tales", points=100,
@@ -180,6 +196,23 @@ CHALLENGES = [
         ],
     ),
 
+    dict(
+        id="mb_endian", category="modbus", title="Byte Order Matters", points=150,
+        target="PLC Modbus/TCP :502",
+        objective="Decode register data stored with a swapped byte order.",
+        description=(
+            "Another note is stored in holding registers around address 400 - but "
+            "this engineer's tool packed each 16-bit register the other way round. "
+            "Read it the obvious way and you get gibberish; fix the byte order and "
+            "it reads clean. This byte/word-order confusion is the single most "
+            "common mistake in real Modbus integrations."),
+        hints=[
+            "FC03 read-holding-registers, start 400, count 24, unit id 1.",
+            "Each register holds two ASCII characters, but low byte first "
+            "(little-endian). Swap the two bytes of every register before decoding.",
+        ],
+    ),
+
     # ----------------------------- MQTT ---------------------------------- #
     dict(
         id="mqtt_wild", category="mqtt", title="Everyone's Listening", points=100,
@@ -211,6 +244,24 @@ CHALLENGES = [
         ],
     ),
 
+    dict(
+        id="mqtt_cmd", category="mqtt", title="Talking Back to the Bus", points=200,
+        target="MQTT broker :1883",
+        objective="Use the broker to send a command, not just read data.",
+        description=(
+            "An open broker is not only a data leak - it is a control channel. The "
+            "telemetry bridge listens for a 'diagnostic' command and answers on a "
+            "response topic. Browse the topics to learn the interface, then invoke "
+            "it: publishing is just as unauthenticated as subscribing."),
+        hints=[
+            "Subscribe to everything and look for a topic that documents a "
+            "self-test / diagnostic request.",
+            "Subscribe to '#' in one terminal, then in another publish the magic "
+            "word to the request topic: `mosquitto_pub -h <broker> -t "
+            "blauwater/plant/diag/request -m DIAG`. Watch the response topic.",
+        ],
+    ),
+
     # --------------------------- CREATIVE -------------------------------- #
     dict(
         id="pcap", category="creative", title="The Incident Capture", points=200,
@@ -238,6 +289,37 @@ CHALLENGES = [
         hints=[
             "Read the .st (Structured Text) backup. Comments live between (* ... *).",
             "One comment is a long base64 string. Decode it: echo <b64> | base64 -d.",
+        ],
+    ),
+    dict(
+        id="web_source", category="creative", title="Hidden in the Markup", points=50,
+        target="corporate web (IT)",
+        objective="Read client-side source for developer leftovers.",
+        description=(
+            "Developers leave things in HTML that they forget the browser will "
+            "happily show anyone. The corporate site's landing page is no exception "
+            "- read the page source, not just the rendered page."),
+        hints=[
+            "View source (Ctrl-U in a browser) or `curl http://<host>:8080/`. Look "
+            "at HTML comments: <!-- ... -->.",
+            "There is a 'staging build' token left in a comment near the top of the "
+            "page body.",
+        ],
+    ),
+    dict(
+        id="historian", category="creative", title="The Historian Export", points=100,
+        target="jumpbox:/opt/engineering/",
+        objective="Sift a data export for something that is not data.",
+        description=(
+            "Engineers export trend data from the historian to CSV all the time. One "
+            "such export sits on the jumpbox. Most of it is exactly what it looks "
+            "like - timestamps and tag values - but someone pasted something into it "
+            "that does not belong."),
+        hints=[
+            "On the jumpbox: /opt/engineering/trend_export.csv. Open it, or "
+            "`grep OTCTF /opt/engineering/*.csv`.",
+            "Look past the numeric rows - check the header/footer comments and any "
+            "note column.",
         ],
     ),
 ]

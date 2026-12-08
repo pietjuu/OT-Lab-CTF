@@ -58,13 +58,45 @@ def plant_retained(client):
     }
     client.publish("%s/corp/it/backup/config" % TOP, json.dumps(backup),
                    qos=1, retain=True)
-    log.info("retained maintenance notice + backup config published")
+
+    # A discoverable hint that the bridge also accepts a diagnostic COMMAND
+    # (challenge: mqtt_cmd): publishing to a broker is as unauthenticated as
+    # subscribing to it.
+    client.publish(
+        "%s/plant/diag/readme" % TOP,
+        ("Bridge diagnostics: publish 'DIAG' to %s/plant/diag/request and the "
+         "self-test result is returned on %s/plant/diag/response." % (TOP, TOP)),
+        qos=1, retain=True)
+    log.info("retained maintenance notice + backup config + diag readme published")
+
+
+DIAG_REQ = "%s/plant/diag/request" % TOP
+DIAG_RESP = "%s/plant/diag/response" % TOP
 
 
 def on_connect(client, userdata, flags_, reason_code, properties=None):
     log.info("connected to broker %s:%s (rc=%s)", BROKER_HOST, BROKER_PORT,
              reason_code)
     plant_retained(client)
+    client.subscribe(DIAG_REQ, qos=1)
+
+
+def on_message(client, userdata, msg):
+    """Diagnostic command channel (challenge: mqtt_cmd).
+
+    A 'DIAG'/'SELFTEST' request on the request topic triggers a self-test whose
+    result (carrying the flag) is published on the response topic. Not retained,
+    so a player must publish the command AND be subscribed to see the answer.
+    """
+    try:
+        payload = msg.payload.decode("utf-8", "replace").strip().upper()
+    except Exception:
+        return
+    if msg.topic == DIAG_REQ and ("DIAG" in payload or "SELFTEST" in payload):
+        resp = ("PLC-01 self-test OK; all control loops nominal. diag-token=%s"
+                % flags.get_flag("mqtt_cmd"))
+        client.publish(DIAG_RESP, resp, qos=1)
+        log.info("diag request received -> FLAG_MQTT_CMD published on %s", DIAG_RESP)
 
 
 def main():
@@ -75,6 +107,7 @@ def main():
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
                          client_id="ot-telemetry-bridge")
     client.on_connect = on_connect
+    client.on_message = on_message
 
     while True:
         try:

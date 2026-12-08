@@ -93,8 +93,16 @@ class FieldAgent:
                                                R.FLAG_ASCII_LEN))
         bits = R.ascii_to_bits(flags.get_flag("mb_coils"))
         self.plc.write_coils(R.COIL_FLAG_BASE, [1 if b else 0 for b in bits])
-        log.info("seeded FLAG_MB_ASCII (hr %d) and FLAG_MB_COILS (coils %d..%d)",
-                 R.FLAG_ASCII_BASE, R.COIL_FLAG_BASE, R.COIL_FLAG_BASE + len(bits))
+        # mb_endian: same ASCII-in-registers idea, but each register's two bytes
+        # are swapped (little-endian within the register), so a naive big-endian
+        # read comes out scrambled -> teaches Modbus byte order.
+        be = R.ascii_to_registers(flags.get_flag("mb_endian"), R.ENDIAN_LEN)
+        swapped = [((r & 0xFF) << 8) | ((r >> 8) & 0xFF) for r in be]
+        self.plc.write_hr(R.ENDIAN_BASE, swapped)
+        log.info("seeded FLAG_MB_ASCII (hr %d), FLAG_MB_COILS (coils %d..%d), "
+                 "FLAG_MB_ENDIAN (hr %d, byte-swapped)",
+                 R.FLAG_ASCII_BASE, R.COIL_FLAG_BASE, R.COIL_FLAG_BASE + len(bits),
+                 R.ENDIAN_BASE)
 
     def poll_triggers(self):
         trig = self.plc.read_hr(R.WRITE_TRIGGER, 1)

@@ -136,6 +136,13 @@ WRITE_REVEAL_LEN  = 24
 SAFETY_REVEAL_BASE = 330
 SAFETY_REVEAL_LEN  = 24
 
+# FLAG_MB_ENDIAN : ASCII stored in holding registers but with the two bytes of
+#                  each register SWAPPED (little-endian within the register), so
+#                  a naive big-endian decode comes out scrambled. Teaches Modbus
+#                  byte/word order - the classic field gotcha.
+ENDIAN_BASE       = 400
+ENDIAN_LEN        = 24
+
 # --------------------------------------------------------------------------- #
 # UI metadata - drives the HMI and SCADA dashboard panels
 # --------------------------------------------------------------------------- #

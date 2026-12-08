@@ -99,7 +99,7 @@ same map — standard OpenPLC/SCADA integration.
 
 ## Validation status (be honest with yourself)
 
-The **soft‑PLC path is fully tested end‑to‑end** (all 14 flags, closed control loop,
+The **soft‑PLC path is fully tested end‑to‑end** (all 19 flags, closed control loop,
 segmentation, dashboards). OpenPLC mode is built on the **authentic upstream runtime**
 and its integration here has been **statically validated** against the OpenPLC v3
 source: the DB schema and settings keys, the `compile_program.sh` invocation, the

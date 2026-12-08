@@ -1,6 +1,6 @@
 # Challenges (player guide)
 
-**14 flags · 2000 points.** Flags are of the form `OTCTF{...}`. Submit them on the
+**19 flags · 2650 points.** Flags are of the form `OTCTF{...}`. Submit them on the
 **scoreboard** at `:8000`, which tracks your score and offers progressive hints for
 every challenge. This page has **no solutions** — if you want the answer key, that's
 the instructor's [walkthrough](04-walkthrough.md) (spoilers).
@@ -28,7 +28,7 @@ the instructor's [walkthrough](04-walkthrough.md) (spoilers).
 
 ---
 
-## Access & Pivot (500 pts)
+## Access & Pivot (650 pts)
 
 | # | Flag id | Title | Pts | Target | Objective |
 |---|---------|-------|----:|--------|-----------|
@@ -37,30 +37,35 @@ the instructor's [walkthrough](04-walkthrough.md) (spoilers).
 | 3 | `pivot` | Crossing into OT | 150 | OT network | Reach services only routable from inside OT |
 | 4 | `hmi_admin` | Operator Console | 100 | HMI | Log into the HMI that controls the plant |
 | 5 | `plc_admin` | The PLC's Web Panel | 100 | PLC web | Access the PLC's management web interface |
+| 6 | `jb_backup` | Backups Nobody Guards | 150 | jumpbox FS | Find sensitive data left world‑readable on the jumpbox |
 
-## Modbus (900 pts)
-
-| # | Flag id | Title | Pts | Target | Objective |
-|---|---------|-------|----:|--------|-----------|
-| 6 | `mb_ascii` | Registers Tell Tales | 100 | PLC :502 | Read holding registers and decode non‑numeric data |
-| 7 | `mb_coils` | A Message in Bits | 150 | PLC :502 | Enumerate coils and reconstruct data from bits |
-| 8 | `mb_sniff` | Caught in the Act | 200 | OT traffic | Passively capture Modbus traffic and extract a transient value |
-| 9 | `mb_write` | Write Access Is Impact | 200 | PLC :502 | See how an unauthenticated write changes device state |
-| 10 | `mb_safety` | Bypassing the Interlock | 250 | PLC :502 + physics | Defeat a safety interlock and drive the plant unsafe |
-
-## MQTT (250 pts)
+## Modbus (1050 pts)
 
 | # | Flag id | Title | Pts | Target | Objective |
 |---|---------|-------|----:|--------|-----------|
-| 11 | `mqtt_wild` | Everyone's Listening | 100 | MQTT :1883 | Subscribe to an open broker and read retained messages |
-| 12 | `mqtt_creds` | Secrets on the Bus | 150 | MQTT :1883 | Find credentials/secrets leaked over messaging |
+| 7 | `mb_ascii` | Registers Tell Tales | 100 | PLC :502 | Read holding registers and decode non‑numeric data |
+| 8 | `mb_coils` | A Message in Bits | 150 | PLC :502 | Enumerate coils and reconstruct data from bits |
+| 9 | `mb_sniff` | Caught in the Act | 200 | OT traffic | Passively capture Modbus traffic and extract a transient value |
+| 10 | `mb_write` | Write Access Is Impact | 200 | PLC :502 | See how an unauthenticated write changes device state |
+| 11 | `mb_safety` | Bypassing the Interlock | 250 | PLC :502 + physics | Defeat a safety interlock and drive the plant unsafe |
+| 12 | `mb_endian` | Byte Order Matters | 150 | PLC :502 | Decode register data stored with a swapped byte order |
 
-## Forensics & Creative (350 pts)
+## MQTT (450 pts)
 
 | # | Flag id | Title | Pts | Target | Objective |
 |---|---------|-------|----:|--------|-----------|
-| 13 | `pcap` | The Incident Capture | 200 | jumpbox:/opt/engineering | Offline protocol forensics on a packet capture |
-| 14 | `stego` | Backup of the Logic | 150 | jumpbox:/opt/engineering | Inspect a PLC program backup for hidden data |
+| 13 | `mqtt_wild` | Everyone's Listening | 100 | MQTT :1883 | Subscribe to an open broker and read retained messages |
+| 14 | `mqtt_creds` | Secrets on the Bus | 150 | MQTT :1883 | Find credentials/secrets leaked over messaging |
+| 15 | `mqtt_cmd` | Talking Back to the Bus | 200 | MQTT :1883 | Use the broker to send a command, not just read data |
+
+## Forensics & Creative (500 pts)
+
+| # | Flag id | Title | Pts | Target | Objective |
+|---|---------|-------|----:|--------|-----------|
+| 16 | `pcap` | The Incident Capture | 200 | jumpbox:/opt/engineering | Offline protocol forensics on a packet capture |
+| 17 | `stego` | Backup of the Logic | 150 | jumpbox:/opt/engineering | Inspect a PLC program backup for hidden data |
+| 18 | `web_source` | Hidden in the Markup | 50 | corporate web (IT) | Read client‑side source for developer leftovers |
+| 19 | `historian` | The Historian Export | 100 | jumpbox:/opt/engineering | Sift a data export for something that isn't data |
 
 ---
 

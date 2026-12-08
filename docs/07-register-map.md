@@ -111,5 +111,6 @@ soft‑PLC and OpenPLC modes). See [challenges](03-challenges.md) /
 | **HReg 300** | `FC06` write | `mb_write` | Write the magic value **`0x1337`** here… |
 | **HReg 301…** | `FC03` read 24 regs | `mb_write` | …and the PLC reveals a flag it normally keeps to itself |
 | **HReg 330…** | `FC03` read 24 regs | `mb_safety` | Appears only after you defeat the interlock **and** drive the raw tank to overflow (`PLANT_STATE` → 3) |
+| **HReg 400…** | `FC03` read 24 regs | `mb_endian` | ASCII text stored **byte‑swapped** within each register (little‑endian bytes). Decode naively and the characters come out in scrambled pairs; swap each word's two bytes to read it |
 
 Constants: `MODBUS_PORT=502`, `DEFAULT_UNIT=1`, `WRITE_MAGIC=0x1337`.

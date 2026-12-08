@@ -43,6 +43,7 @@ services:
     environment:
       PORT: "8080"
       FLAG_RECON: ${FLAG_RECON}
+      FLAG_WEB_SOURCE: ${FLAG_WEB_SOURCE}
       CORP_SSH_USER: ${CORP_SSH_USER}
       CORP_SSH_PASS: ${CORP_SSH_PASS}
       PORT_JUMPBOX_SSH: ${PORT_JUMPBOX_SSH}
@@ -68,6 +69,8 @@ services:
       FLAG_STEGO: ${FLAG_STEGO}
       FLAG_PCAP: ${FLAG_PCAP}
       FLAG_MB_SNIFF: ${FLAG_MB_SNIFF}
+      FLAG_JB_BACKUP: ${FLAG_JB_BACKUP}
+      FLAG_HISTORIAN: ${FLAG_HISTORIAN}
     ports:
       - "${PORT_JUMPBOX_SSH:-2222}:22"
     networks: [it_net, ot_net]
@@ -122,6 +125,7 @@ services:
       SIM_TICK: "1.0"
       FLAG_MB_ASCII: ${FLAG_MB_ASCII}
       FLAG_MB_COILS: ${FLAG_MB_COILS}
+      FLAG_MB_ENDIAN: ${FLAG_MB_ENDIAN}
       FLAG_MB_WRITE: ${FLAG_MB_WRITE}
       FLAG_MB_SAFETY: ${FLAG_MB_SAFETY}
     networks: [ot_net]
@@ -174,6 +178,7 @@ services:
       MQTT_PERIOD: "3"
       FLAG_MQTT_WILD: ${FLAG_MQTT_WILD}
       FLAG_MQTT_CREDS: ${FLAG_MQTT_CREDS}
+      FLAG_MQTT_CMD: ${FLAG_MQTT_CMD}
       CORP_SSH_USER: ${CORP_SSH_USER}
       CORP_SSH_PASS: ${CORP_SSH_PASS}
     networks: [ot_net]
